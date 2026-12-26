@@ -20,13 +20,17 @@ class ModelsTest(unittest.TestCase):
         self.assertEqual(fit_standardizer([2, 2]), (2.0, 1.0))
         with self.assertRaises(ValueError):
             chronological_windows(np.arange(5), 3, 2, 5)
+        with self.assertRaises(ValueError):
+            chronological_windows(np.arange(5), 2, 2.5, 5)
 
     def test_shapes_and_lstm_state_reset(self):
         x = torch.randn(2, 12, 1)
         for model in (Forecaster(), LSTMForecaster()):
             model.eval()
-            self.assertEqual(tuple(model(x).shape), (2,))
-            torch.testing.assert_close(model(x), model(x))
+            first = model(x)
+            self.assertEqual(tuple(first.shape), (2,))
+            model(x + 1)
+            torch.testing.assert_close(first, model(x))
 
 
 if __name__ == "__main__":

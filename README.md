@@ -1,14 +1,22 @@
 # Causal temporal forecasting
 
-An independently written example of one-step forecasting with a causal convolutional network, an LSTM and a persistence baseline. Chronological target ranges prevent a window from including its target; normalization is fitted on training data only.
+Forecast the next value in a series using only earlier observations. The package provides a temporal convolutional network (TCN), an LSTM, and helpers for building chronological training and evaluation windows.
 
 ```text
 training prefix → fit normalization → causal windows → model
 later targets ─────────────────────→ held-out evaluation
 ```
 
-Install with `python -m pip install .`. Run `python examples/train.py` and `python -m unittest discover -s tests`. The synthetic experiment compares mean absolute errors in the original units. Its result is not evidence of performance on real data.
+From the repository root, with Python 3.10 or newer:
 
-The TCN uses two left-padded convolutions. Prefix-invariance tests cover the encoder; they cannot establish that upstream data were available at decision time. The LSTM initializes its hidden state afresh for each call.
+```sh
+python -m pip install .
+python examples/train.py
+python -m unittest discover -s tests
+```
+
+The example fits the scaler and TCN on the first 300 samples of a noisy sine wave, then evaluates the next 120 targets against persistence (predict the last observed value). In one CPU run, held-out mean absolute error was 0.1114 for the TCN and 0.1116 for persistence. The LSTM is available as an alternative, but the example does not benchmark it. This near tie on synthetic data does not establish an advantage on real series.
+
+The TCN uses two left-padded convolutions. Each evaluation window can use earlier observed values, including those in the evaluation period, but never its own target. The prefix test checks that changing later inputs cannot affect earlier convolution outputs; it does not check upstream data availability. The LSTM starts with fresh hidden state on each call.
 
 Reference: [Bai, Kolter and Koltun, 2018](https://arxiv.org/abs/1803.01271).
